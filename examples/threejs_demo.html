@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shaper-AI - Three.js Integration Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 360px;
+            padding: 24px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 16px;
+        }
+
+        input, select {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .button-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .button-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-group button {
+            flex: 1;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 0.85rem;
+            margin-top: 16px;
+        }
+
+        .status.loading {
+            border-left: 3px solid #00d4ff;
+        }
+
+        .status.success {
+            border-left: 3px solid #22c55e;
+        }
+
+        .status.error {
+            border-left: 3px solid #ef4444;
+        }
+
+        .metadata {
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .metadata span {
+            display: block;
+            padding: 4px 0;
+        }
+
+        .section {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            color: #00d4ff;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .toggle-group {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 16px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 8px 12px;
+            background: transparent;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+            margin: 0;
+        }
+
+        .toggle-btn.active {
+            background: rgba(0, 212, 255, 0.3);
+            color: #fff;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .controls-hint {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        .code-example {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            overflow-x: auto;
+            margin-top: 8px;
+        }
+
+        .code-example code {
+            color: #00d4ff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>Shaper-AI</h1>
+            <p class="subtitle">Text-to-3D for Three.js</p>
+
+            <label for="prompt">Prompt</label>
+            <input type="text" id="prompt" placeholder="dragon, robot, sword..." value="dragon">
+
+            <label for="output-type">Output Type</label>
+            <div class="toggle-group">
+                <button class="toggle-btn active" data-type="points" onclick="setOutputType('points')">Points</button>
+                <button class="toggle-btn" data-type="mesh" onclick="setOutputType('mesh')">Mesh</button>
+            </div>
+
+            <div id="points-options">
+                <label for="points">Number of Points</label>
+                <input type="number" id="points" value="10000" min="1000" max="100000" step="1000">
+            </div>
+
+            <div id="mesh-options" style="display: none;">
+                <label for="mesh-format">Export Format</label>
+                <select id="mesh-format">
+                    <option value="buffer_geometry">BufferGeometry JSON (Three.js)</option>
+                    <option value="three_json">Object3D JSON (Three.js)</option>
+                    <option value="glb">glTF Binary (.glb)</option>
+                    <option value="obj">OBJ (.obj)</option>
+                    <option value="ply">PLY (.ply)</option>
+                </select>
+            </div>
+
+            <button id="generate" onclick="generate()">Generate 3D</button>
+
+            <div id="status" class="status" style="display:none;"></div>
+            <div id="metadata" class="metadata"></div>
+
+            <div class="section">
+                <div class="section-title">Export</div>
+                <div class="button-group">
+                    <button class="button-secondary" onclick="downloadJSON()">JSON</button>
+                    <button class="button-secondary" onclick="downloadGLB()">GLB</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Three.js Integration <span class="badge">Code</span></div>
+                <p style="font-size: 0.8rem; color: #888; margin-bottom: 8px;">Load BufferGeometry directly:</p>
+                <div class="code-example">
+                    <code>
+const loader = new THREE.BufferGeometryLoader();<br>
+const response = await fetch('/generate/points/threejs', {<br>
+&nbsp;&nbsp;method: 'POST',<br>
+&nbsp;&nbsp;body: JSON.stringify({ prompt: 'dragon' })<br>
+});<br>
+const data = await response.json();<br>
+const geometry = loader.parse(data.geometry);<br>
+const points = new THREE.Points(geometry, material);
+                    </code>
+                </div>
+
+                <p style="font-size: 0.8rem; color: #888; margin: 16px 0 8px;">Load GLB mesh with GLTFLoader:</p>
+                <div class="code-example">
+                    <code>
+const loader = new THREE.GLTFLoader();<br>
+const response = await fetch('/generate/mesh', {<br>
+&nbsp;&nbsp;method: 'POST',<br>
+&nbsp;&nbsp;body: JSON.stringify({ prompt: 'dragon', format: 'glb' })<br>
+});<br>
+const blob = await response.blob();<br>
+const url = URL.createObjectURL(blob);<br>
+loader.load(url, (gltf) => scene.add(gltf.scene));
+                    </code>
+                </div>
+            </div>
+        </div>
+        <div id="canvas-container">
+            <div class="controls-hint">🖱️ Drag to rotate • Scroll to zoom</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        let scene, camera, renderer, controls;
+        let currentObject = null;
+        let currentData = null;
+        let outputType = 'points';
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+
+            camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(1.5, 1.5, 1.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.target.set(0.5, 0.5, 0.5);
+            controls.update();
+
+            // Lighting for mesh rendering
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 2, 1);
+            scene.add(directionalLight);
+
+            const backLight = new THREE.DirectionalLight(0x7c3aed, 0.4);
+            backLight.position.set(-1, -1, -1);
+            scene.add(backLight);
+
+            // Grid helper
+            const grid = new THREE.GridHelper(2, 20, 0x444444, 0x333333);
+            grid.position.set(0.5, 0, 0.5);
+            scene.add(grid);
+
+            // Axes helper
+            const axes = new THREE.AxesHelper(0.3);
+            scene.add(axes);
+
+            window.addEventListener('resize', onResize);
+            animate();
+        }
+
+        function setOutputType(type) {
+            outputType = type;
+            document.querySelectorAll('.toggle-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.type === type);
+            });
+            document.getElementById('points-options').style.display = type === 'points' ? 'block' : 'none';
+            document.getElementById('mesh-options').style.display = type === 'mesh' ? 'block' : 'none';
+        }
+
+        function onResize() {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function showStatus(message, type) {
+            const el = document.getElementById('status');
+            el.style.display = 'block';
+            el.className = 'status ' + type;
+            el.textContent = message;
+        }
+
+        function clearScene() {
+            if (currentObject) {
+                scene.remove(currentObject);
+                if (currentObject.geometry) currentObject.geometry.dispose();
+                if (currentObject.material) currentObject.material.dispose();
+                currentObject = null;
+            }
+        }
+
+        async function generate() {
+            const prompt = document.getElementById('prompt').value;
+            const btn = document.getElementById('generate');
+
+            btn.disabled = true;
+            showStatus('Generating... This may take a minute.', 'loading');
+            document.getElementById('metadata').innerHTML = '';
+
+            try {
+                if (outputType === 'points') {
+                    await generatePoints(prompt);
+                } else {
+                    await generateMesh(prompt);
+                }
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function generatePoints(prompt) {
+            const numPoints = parseInt(document.getElementById('points').value);
+
+            const response = await fetch(`${API_URL}/generate/points/threejs`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt, num_points: numPoints })
+            });
+
+            if (!response.ok) throw new Error('API request failed');
+
+            const data = await response.json();
+            currentData = data;
+
+            showStatus(`Generated point cloud with ${data.geometry.data.attributes.position.array.length / 3} points`, 'success');
+            showMetadata(data.metadata);
+
+            // Load using BufferGeometryLoader pattern
+            const loader = new THREE.BufferGeometryLoader();
+            const geometry = loader.parse(data.geometry);
+
+            clearScene();
+
+            const material = new THREE.PointsMaterial({
+                size: 0.008,
+                vertexColors: true,
+                sizeAttenuation: true
+            });
+
+            currentObject = new THREE.Points(geometry, material);
+            scene.add(currentObject);
+        }
+
+        async function generateMesh(prompt) {
+            const format = document.getElementById('mesh-format').value;
+
+            const response = await fetch(`${API_URL}/generate/mesh`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt, format })
+            });
+
+            if (!response.ok) throw new Error('API request failed');
+
+            if (format === 'glb') {
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                
+                const loader = new THREE.GLTFLoader();
+                loader.load(url, (gltf) => {
+                    clearScene();
+                    
+                    // Normalize and center the model
+                    const box = new THREE.Box3().setFromObject(gltf.scene);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const scale = 1 / maxDim;
+                    
+                    gltf.scene.scale.setScalar(scale);
+                    gltf.scene.position.sub(center.multiplyScalar(scale));
+                    gltf.scene.position.add(new THREE.Vector3(0.5, 0.5, 0.5));
+                    
+                    currentObject = gltf.scene;
+                    scene.add(currentObject);
+                    
+                    const vertices = response.headers.get('X-Mesh-Vertices');
+                    const faces = response.headers.get('X-Mesh-Faces');
+                    const time = response.headers.get('X-Generation-Time-Ms');
+                    
+                    showStatus(`Loaded GLB mesh`, 'success');
+                    document.getElementById('metadata').innerHTML = `
+                        <span>Vertices: ${vertices}</span>
+                        <span>Faces: ${faces}</span>
+                        <span>Time: ${(parseInt(time) / 1000).toFixed(1)}s</span>
+                    `;
+                });
+                
+                URL.revokeObjectURL(url);
+                return;
+            }
+
+            const data = await response.json();
+            currentData = data;
+
+            if (format === 'buffer_geometry') {
+                const loader = new THREE.BufferGeometryLoader();
+                const geometry = loader.parse(data.geometry);
+
+                clearScene();
+
+                const material = new THREE.MeshStandardMaterial({
+                    color: 0x00d4ff,
+                    roughness: 0.5,
+                    metalness: 0.3,
+                    side: THREE.DoubleSide
+                });
+
+                currentObject = new THREE.Mesh(geometry, material);
+                scene.add(currentObject);
+
+                showStatus(`Generated mesh with ${data.metadata.mesh_vertices} vertices`, 'success');
+                showMetadata(data.metadata);
+
+            } else if (format === 'three_json') {
+                const loader = new THREE.ObjectLoader();
+                currentObject = loader.parse(data.object);
+                
+                clearScene();
+                scene.add(currentObject);
+
+                showStatus(`Loaded Three.js Object with material`, 'success');
+                showMetadata(data.metadata);
+            }
+        }
+
+        function showMetadata(metadata) {
+            document.getElementById('metadata').innerHTML = `
+                <span>Mesh: ${metadata.mesh_vertices.toLocaleString()} vertices</span>
+                <span>Faces: ${metadata.mesh_faces.toLocaleString()}</span>
+                <span>Time: ${(metadata.generation_time_ms / 1000).toFixed(1)}s</span>
+            `;
+        }
+
+        async function downloadJSON() {
+            if (!currentData) {
+                alert('Generate something first!');
+                return;
+            }
+
+            const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentData.prompt || 'shape'}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function downloadGLB() {
+            const prompt = document.getElementById('prompt').value;
+            
+            showStatus('Generating GLB...', 'loading');
+            
+            try {
+                const response = await fetch(`${API_URL}/generate/mesh`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, format: 'glb' })
+                });
+
+                if (!response.ok) throw new Error('Failed to generate GLB');
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${prompt.substring(0, 20)}.glb`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                showStatus('GLB downloaded!', 'success');
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+            }
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

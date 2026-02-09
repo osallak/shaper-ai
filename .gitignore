@@ -1,0 +1,61 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+*.egg
+.eggs/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker build artifacts
+shaper-ai-docker.zip
+
+# Model cache
+*.ckpt
+*.safetensors
+*.bin
+.cache/
+
+# TripoSR venv & examples
+TripoSR/venv/
+TripoSR/examples/
+TripoSR/figures/
+
+# Logs
+*.log
+logs/
+
+# Notebooks
+*.ipynb
+.ipynb_checkpoints/
+
+# Test outputs
+*.glb
+*.obj
+*.ply

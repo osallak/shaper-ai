@@ -1,0 +1,29 @@
+# Core
+torch>=2.0.0
+torchvision
+numpy
+Pillow
+trimesh
+python-dotenv
+
+# TripoSR dependencies
+omegaconf==2.3.0
+einops>=0.7.0
+transformers>=4.35.0
+rembg[cpu]
+huggingface-hub
+xatlas>=0.0.9
+moderngl>=5.10.0
+
+# Marching cubes for mesh extraction
+# Note: torchmcubes is installed separately in Docker (requires torch first)
+# For local install: pip install git+https://github.com/tatsy/torchmcubes.git
+
+# Image generation providers
+google-genai>=1.0.0           # Nano Banana
+openai>=1.0.0                 # GPT/DALL-E
+
+# API Server
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.0.0

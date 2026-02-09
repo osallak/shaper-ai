@@ -1,0 +1,30 @@
+services:
+  shaper-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shaper-ai
+    ports:
+      - "8000:8000"
+    environment:
+      # Required: Set your API keys
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      # Image generator: "gemini" or "gpt"
+      - MODEL=${MODEL:-gemini}
+      # Force CPU mode
+      - TRIPOSR_DEVICE=cpu
+    volumes:
+      # Persist Hugging Face model cache (avoids re-downloading TripoSR model)
+      - hf-cache:/root/.cache/huggingface
+    restart: unless-stopped
+    # Resource limits for CPU inference
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          memory: 4G
+
+volumes:
+  hf-cache:

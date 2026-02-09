@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shaper-AI Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 320px;
+            padding: 24px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        input,
+        button {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 16px;
+        }
+
+        input {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 0.85rem;
+            margin-top: 16px;
+        }
+
+        .status.loading {
+            border-left: 3px solid #00d4ff;
+        }
+
+        .status.success {
+            border-left: 3px solid #22c55e;
+        }
+
+        .status.error {
+            border-left: 3px solid #ef4444;
+        }
+
+        .metadata {
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .metadata span {
+            display: block;
+            padding: 4px 0;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .controls-hint {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            font-size: 0.75rem;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>Shaper-AI</h1>
+            <p class="subtitle">Text-to-3D Point Cloud</p>
+
+            <label for="prompt">Prompt</label>
+            <input type="text" id="prompt" placeholder="dragon, robot, sword..." value="dragon">
+
+            <label for="points">Number of Points</label>
+            <input type="number" id="points" value="10000" min="1000" max="100000" step="1000">
+
+            <button id="generate" onclick="generate()">Generate 3D</button>
+
+            <div id="status" class="status" style="display:none;"></div>
+
+            <div id="metadata" class="metadata"></div>
+        </div>
+        <div id="canvas-container"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        let scene, camera, renderer, controls, pointCloud;
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+
+            camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(1.5, 1.5, 1.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.target.set(0.5, 0.5, 0.5);
+            controls.update();
+
+            // Grid helper
+            const grid = new THREE.GridHelper(2, 20, 0x444444, 0x333333);
+            grid.position.set(0.5, 0, 0.5);
+            scene.add(grid);
+
+            // Axes helper
+            const axes = new THREE.AxesHelper(0.3);
+            scene.add(axes);
+
+            window.addEventListener('resize', onResize);
+            animate();
+        }
+
+        function onResize() {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function showStatus(message, type) {
+            const el = document.getElementById('status');
+            el.style.display = 'block';
+            el.className = 'status ' + type;
+            el.textContent = message;
+        }
+
+        async function generate() {
+            const prompt = document.getElementById('prompt').value;
+            const numPoints = parseInt(document.getElementById('points').value);
+            const btn = document.getElementById('generate');
+
+            btn.disabled = true;
+            showStatus('Generating... This may take a minute.', 'loading');
+            document.getElementById('metadata').innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_URL}/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, num_points: numPoints })
+                });
+
+                if (!response.ok) throw new Error('API request failed');
+
+                const data = await response.json();
+
+                showStatus(`Generated ${data.num_points.toLocaleString()} points`, 'success');
+
+                document.getElementById('metadata').innerHTML = `
+                    <span>Mesh: ${data.metadata.mesh_vertices.toLocaleString()} vertices</span>
+                    <span>Faces: ${data.metadata.mesh_faces.toLocaleString()}</span>
+                    <span>Time: ${(data.metadata.generation_time_ms / 1000).toFixed(1)}s</span>
+                `;
+
+                renderPoints(data.points);
+
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function renderPoints(points) {
+            if (pointCloud) scene.remove(pointCloud);
+
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(points.length * 3);
+            const colors = new Float32Array(points.length * 3);
+
+            for (let i = 0; i < points.length; i++) {
+                positions[i * 3] = points[i][0];
+                positions[i * 3 + 1] = points[i][1];
+                positions[i * 3 + 2] = points[i][2];
+
+                // Color based on height (Y)
+                const h = points[i][1];
+                const color = new THREE.Color().setHSL(0.55 + h * 0.3, 0.8, 0.5 + h * 0.2);
+                colors[i * 3] = color.r;
+                colors[i * 3 + 1] = color.g;
+                colors[i * 3 + 2] = color.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.008,
+                vertexColors: true,
+                sizeAttenuation: true
+            });
+
+            pointCloud = new THREE.Points(geometry, material);
+            scene.add(pointCloud);
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
